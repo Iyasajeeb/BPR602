@@ -8,9 +8,9 @@ namespace Ticketak.Domain.MovieCatalog;
 
 public enum MovieStatus
 {
-    Draft,
-    Published,
-    Archived
+    Draft = 1,
+    Published = 2,
+    Archived = 3
 }
 
 public sealed class Movie : AggregateRoot
@@ -251,7 +251,6 @@ public sealed class Movie : AggregateRoot
 
         return Result.Success();
     }
-
     public Result RemovePerson(Guid personId, MoviePersonRole role)
     {
         if (Status == MovieStatus.Archived)
@@ -264,6 +263,34 @@ public sealed class Movie : AggregateRoot
             return Result.Failure(MovieErrors.PersonNotAssigned);
 
         _people.Remove(person);
+
+        return Result.Success();
+    }
+    public Result UpdatePersonCredit(
+    Guid personId,
+    MoviePersonRole role,
+    string? characterName,
+    int displayOrder)
+    {
+        if (Status == MovieStatus.Archived)
+            return Result.Failure(MovieErrors.AlreadyArchived);
+
+        if (personId == Guid.Empty)
+            return Result.Failure(MovieErrors.PersonIdRequired);
+
+        if (!Enum.IsDefined(role))
+            return Result.Failure(MovieErrors.InvalidPersonRole);
+
+        if (displayOrder < 0)
+            return Result.Failure(MovieErrors.InvalidDisplayOrder);
+
+        var person = _people.FirstOrDefault(x =>
+            x.PersonId == personId && x.Role == role);
+
+        if (person is null)
+            return Result.Failure(MovieErrors.PersonNotAssigned);
+
+        person.UpdateCredit(characterName, displayOrder);
 
         return Result.Success();
     }

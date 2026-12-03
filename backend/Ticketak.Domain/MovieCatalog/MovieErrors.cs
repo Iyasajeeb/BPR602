@@ -33,7 +33,10 @@ public static class MovieErrors
         Error.Conflict(
             "Movie.AlreadyPublished",
             "The movie is already published.");
-
+    public static readonly Error AlreadyArchived =
+        Error.Conflict(
+            "Movie.AlreadyArchived",
+            "The movie is already archived.");
 
     public static readonly Error NotPublished =
         Error.Conflict(

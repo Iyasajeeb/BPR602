@@ -28,4 +28,6 @@ public static class CinemaMovieRunErrors
 
     public static readonly Error CannotCompleteCancelledRun =
         Error.Conflict("CinemaMovieRun.CannotCompleteCancelledRun", "A cancelled run cannot be completed.");
+    public static readonly Error CannotComplete =
+    Error.Conflict("CinemaMovieRun.CannotComplete","Only an active movie run can be completed.");
 }

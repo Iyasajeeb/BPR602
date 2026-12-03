@@ -62,4 +62,19 @@ public static class HallErrors
     Error.Conflict(
         "Hall.SeatInactive",
         "An inactive seat cannot be added to a layout.");
+    public static Error FeatureRequired => Error.Validation(
+    "Hall.FeatureRequired",
+    "A valid hall feature is required.");
+
+    public static Error FeatureAlreadyAssigned => Error.Conflict(
+        "Hall.FeatureAlreadyAssigned",
+        "This feature is already assigned to the hall.");
+
+    public static Error FeatureNotAssigned => Error.NotFound(
+        "Hall.FeatureNotAssigned",
+        "The feature is not assigned to the hall.");
+
+    public static Error InvalidTimestamp => Error.Validation(
+        "Hall.InvalidTimestamp",
+        "The supplied timestamp is invalid.");
 }

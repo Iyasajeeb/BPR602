@@ -33,10 +33,21 @@ public sealed class MoviePerson : Entity
         DisplayOrder = displayOrder;
     }
 
+    internal void UpdateCredit(
+    string? characterName,
+    int displayOrder)
+    {
+        CharacterName = string.IsNullOrWhiteSpace(characterName)
+            ? null
+            : characterName.Trim();
+
+        DisplayOrder = displayOrder;
+    }
     private static string? Normalize(string? value)
     {
         return string.IsNullOrWhiteSpace(value)
             ? null
             : value.Trim();
     }
+
 }

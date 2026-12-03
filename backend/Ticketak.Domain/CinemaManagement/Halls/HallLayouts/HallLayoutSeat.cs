@@ -1,6 +1,6 @@
 ﻿using Ticketak.Domain.Common.Abstractions;
 
-namespace Ticketak.Domain.CinemaManagement.Halls;
+namespace Ticketak.Domain.CinemaManagement.Halls.HallLayouts;
 
 public sealed class HallLayoutSeat : Entity
 {

@@ -1,4 +1,4 @@
-﻿namespace Ticketak.Domain.CinemaManagement.Halls;
+﻿namespace Ticketak.Domain.CinemaManagement.Halls.HallLayouts;
 
 public readonly record struct HallLayoutVersion
 {

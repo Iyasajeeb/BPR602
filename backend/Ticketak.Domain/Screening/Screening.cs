@@ -13,12 +13,12 @@ public sealed class Screening : AggregateRoot
     private readonly List<ScreeningStatusHistory> _statusHistory = [];
     private readonly List<ScreeningChangeHistory> _changeHistory = [];
 
-  
+
     public Guid CinemaMovieRunId { get; private set; }
     public Guid CinemaId { get; private set; }
     public Guid HallId { get; private set; }
     public Guid HallLayoutId { get; private set; }
-
+    public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset StartsAtUtc { get; private set; }
     public DateTimeOffset EndsAtUtc { get; private set; }
 
@@ -28,12 +28,14 @@ public sealed class Screening : AggregateRoot
     public ScreeningStatus Status { get; private set; }
     public IReadOnlyCollection<ScreeningSubtitleLanguage> SubtitleLanguages =>
       _subtitleLanguages.AsReadOnly();
-
     public IReadOnlyCollection<ScreeningFeature> Features =>
         _features.AsReadOnly();
-
     public IReadOnlyCollection<ScreeningPrice> Prices =>
         _prices.AsReadOnly();
+    public IReadOnlyCollection<ScreeningStatusHistory> StatusHistory =>
+    _statusHistory.AsReadOnly();
+    public IReadOnlyCollection<ScreeningChangeHistory> ChangeHistory =>
+        _changeHistory.AsReadOnly();
     private bool CanModifyConfiguration() =>
        Status == ScreeningStatus.Scheduled;
     private Screening() { }
@@ -53,6 +55,7 @@ public sealed class Screening : AggregateRoot
         HallId = hallId;
         HallLayoutId = hallLayoutId;
 
+        CreatedAtUtc = DateTimeOffset.UtcNow;
         StartsAtUtc = startsAtUtc;
         EndsAtUtc = endsAtUtc;
 
@@ -123,8 +126,7 @@ public sealed class Screening : AggregateRoot
        Guid? changedByUserId = null,
        DateTimeOffset? changedAtUtc = null)
     {
-        if (Status == ScreeningStatus.Cancelled ||
-            Status != ScreeningStatus.Scheduled)
+        if (Status != ScreeningStatus.Scheduled)
             return Result.Failure(ScreeningErrors.CannotStart);
 
         var timestamp = changedAtUtc ?? DateTimeOffset.UtcNow;
@@ -171,9 +173,9 @@ public sealed class Screening : AggregateRoot
     }
 
     public Result Cancel(
-        Guid? changedByUserId = null,
-        string? reason = null,
-        DateTimeOffset? changedAtUtc = null)
+    Guid? changedByUserId = null,
+    string? reason = null,
+    DateTimeOffset? changedAtUtc = null)
     {
         if (Status == ScreeningStatus.Cancelled)
             return Result.Failure(ScreeningErrors.AlreadyCancelled);
@@ -181,16 +183,21 @@ public sealed class Screening : AggregateRoot
         if (Status == ScreeningStatus.Completed)
             return Result.Failure(ScreeningErrors.CannotCancelCompleted);
 
+        if (Status == ScreeningStatus.InProgress)
+            return Result.Failure(ScreeningErrors.CannotCancelInProgress);
+        
+        if (string.IsNullOrWhiteSpace(reason))
+            return Result.Failure(ScreeningErrors.InvalidChangeReason);
+
         var timestamp = changedAtUtc ?? DateTimeOffset.UtcNow;
 
         var historyResult = ValidateHistoryInput(changedByUserId, timestamp);
+
         if (historyResult.IsFailure)
             return historyResult;
 
-        var oldStatus = Status;
-
         AddStatusHistory(
-            oldStatus,
+            ScreeningStatus.Scheduled,
             ScreeningStatus.Cancelled,
             changedByUserId,
             reason,
@@ -244,23 +251,35 @@ public sealed class Screening : AggregateRoot
             return Result.Failure(ScreeningErrors.NoChangesDetected);
 
         var history = new ScreeningChangeHistory(
-            Id,
-            StartsAtUtc,
-            EndsAtUtc,
-            startsAt,
-            endsAt,
-            HallId,
-            newHallId,
-            reason.Trim(),
-            changedByUserId,
-            changedAtUtc);
+                Id,
+                StartsAtUtc,
+                EndsAtUtc,
+                startsAt,
+                endsAt,
+                HallId,
+                newHallId,
+                HallLayoutId,
+                newHallLayoutId,
+                reason.Trim(),
+                changedByUserId,
+                changedAtUtc.ToUniversalTime());
 
         _changeHistory.Add(history);
+
+        RaiseDomainEvent(new ScreeningRescheduledEvent(
+                Id,
+                CinemaMovieRunId,
+                history.OldHallId ?? HallId,
+                newHallId,
+                startsAt,
+                endsAt));
 
         StartsAtUtc = startsAt;
         EndsAtUtc = endsAt;
         HallId = newHallId;
         HallLayoutId = newHallLayoutId;
+
+
 
         return Result.Success();
     }
@@ -375,6 +394,32 @@ public sealed class Screening : AggregateRoot
             return Result.Failure(ScreeningErrors.InvalidChangedByUser);
 
         if (changedAtUtc == default)
+            return Result.Failure(ScreeningErrors.InvalidChangeTimestamp);
+
+        var timestamp = changedAtUtc.ToUniversalTime();
+
+        if (timestamp < CreatedAtUtc)
+            return Result.Failure(ScreeningErrors.InvalidChangeTimestamp);
+
+        var latestStatusChange = _statusHistory
+            .Select(x => (DateTimeOffset?)x.ChangedAtUtc)
+            .Max();
+
+        var latestConfigurationChange = _changeHistory
+            .Select(x => (DateTimeOffset?)x.ChangedAtUtc)
+            .Max();
+
+        var latestChange = new[]
+        {
+        latestStatusChange,
+        latestConfigurationChange
+    }
+        .Where(x => x.HasValue)
+        .Select(x => x!.Value)
+        .DefaultIfEmpty(CreatedAtUtc)
+        .Max();
+
+        if (timestamp < latestChange)
             return Result.Failure(ScreeningErrors.InvalidChangeTimestamp);
 
         return Result.Success();

@@ -1,8 +1,7 @@
-﻿
-using Ticketak.Domain.Common.Abstractions;
+﻿using Ticketak.Domain.Common.Abstractions;
 using Ticketak.Domain.Common.Results;
 
-namespace Ticketak.Domain.CinemaManagement.Halls;
+namespace Ticketak.Domain.CinemaManagement.Halls.Seats;
 
 public sealed class Seat : Entity
 {
@@ -46,7 +45,7 @@ public sealed class Seat : Entity
             new Seat(seatCategoryId, seatCode));
     }
 
-    public Result ChangeCategory(Guid seatCategoryId)
+    internal Result ChangeCategory(Guid seatCategoryId)
     {
         if (seatCategoryId == Guid.Empty)
         {
@@ -59,7 +58,7 @@ public sealed class Seat : Entity
         return Result.Success();
     }
 
-    public Result Deactivate()
+    internal Result Deactivate()
     {
         if (!IsActive)
         {
@@ -72,7 +71,7 @@ public sealed class Seat : Entity
         return Result.Success();
     }
 
-    public Result Activate()
+    internal Result Activate()
     {
         if (IsActive)
         {

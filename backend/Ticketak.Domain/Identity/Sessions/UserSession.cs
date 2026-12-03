@@ -74,6 +74,11 @@ public sealed class UserSession : AggregateRoot
                 SessionErrors.InvalidExpiration);
         }
 
+        if (createdAtUtc == default || expiresAtUtc == default)
+        {
+            return Result<UserSession>.Failure(
+                SessionErrors.InvalidExpiration);
+        }
         var session = new UserSession(
             userId,
             Normalize(deviceName),
@@ -93,7 +98,8 @@ public sealed class UserSession : AggregateRoot
         issuedAtUtc = issuedAtUtc.ToUniversalTime();
         expiresAtUtc = expiresAtUtc.ToUniversalTime();
 
-        
+        tokenHash = tokenHash?.Trim() ?? string.Empty;
+
         var validation = ValidateTokenIssuance(
             tokenHash,
             expiresAtUtc,
@@ -132,6 +138,9 @@ public sealed class UserSession : AggregateRoot
             return Result<RefreshToken>.Failure(
                 SessionErrors.SessionExpired);
         }
+
+        currentTokenHash = currentTokenHash?.Trim() ?? string.Empty;
+        newTokenHash = newTokenHash?.Trim() ?? string.Empty;
 
         var validation = ValidateTokenIssuance(
             newTokenHash,

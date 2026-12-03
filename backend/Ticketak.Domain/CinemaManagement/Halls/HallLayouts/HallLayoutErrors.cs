@@ -1,6 +1,6 @@
 ﻿using Ticketak.Domain.Common.Results;
 
-namespace Ticketak.Domain.CinemaManagement.Halls;
+namespace Ticketak.Domain.CinemaManagement.Halls.HallLayouts;
 
 public static class HallLayoutErrors
 {
