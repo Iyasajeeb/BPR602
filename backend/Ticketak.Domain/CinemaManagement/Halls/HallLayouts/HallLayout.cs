@@ -1,7 +1,7 @@
 ﻿using Ticketak.Domain.Common.Abstractions;
 using Ticketak.Domain.Common.Results;
 
-namespace Ticketak.Domain.CinemaManagement.Halls;
+namespace Ticketak.Domain.CinemaManagement.Halls.HallLayouts;
 
 public sealed class HallLayout : Entity
 {
@@ -58,17 +58,16 @@ public sealed class HallLayout : Entity
         if (IsLocked)
             return Result.Failure(HallLayoutErrors.LayoutLocked);
 
-        rowLabel = rowLabel?.Trim().ToUpperInvariant()
-            ?? string.Empty;
+        var rowNumber = GetRowNumber(rowLabel);
 
         if (seatId == Guid.Empty ||
             string.IsNullOrWhiteSpace(rowLabel) ||
+            rowNumber <= 0 ||
+            rowNumber > RowsCount ||
             columnNumber <= 0 ||
             columnNumber > ColumnsCount ||
-            positionX < 0 ||
-            positionY < 0 ||
-            positionX >= ColumnsCount ||
-            positionY >= RowsCount)
+            !IsValidCoordinate(positionX) ||
+            !IsValidCoordinate(positionY))
         {
             return Result.Failure(
                 HallLayoutErrors.InvalidSeatPosition);
@@ -81,8 +80,13 @@ public sealed class HallLayout : Entity
         }
 
         if (_seats.Any(x =>
-            x.RowLabel == rowLabel &&
-            x.ColumnNumber == columnNumber))
+                (string.Equals(
+                    x.RowLabel,
+                    rowLabel,
+                    StringComparison.OrdinalIgnoreCase) &&
+                 x.ColumnNumber == columnNumber) ||
+                (x.PositionX == positionX &&
+                 x.PositionY == positionY)))
         {
             return Result.Failure(
                 HallLayoutErrors.PositionAlreadyOccupied);
@@ -135,5 +139,22 @@ public sealed class HallLayout : Entity
     {
         IsCurrent = false;
         IsLocked = true;
+    }
+    private static bool IsValidCoordinate(decimal value)
+    => value is >= 0m and <= 1m;
+
+    private static int GetRowNumber(string rowLabel)
+    {
+        var result = 0;
+
+        foreach (var character in rowLabel.ToUpperInvariant())
+        {
+            if (character is < 'A' or > 'Z')
+                return -1;
+
+            result = (result * 26) + (character - 'A' + 1);
+        }
+
+        return result;
     }
 }

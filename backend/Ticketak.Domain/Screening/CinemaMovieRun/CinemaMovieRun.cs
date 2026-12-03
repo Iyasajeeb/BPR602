@@ -77,6 +77,10 @@ public sealed class CinemaMovieRun : AggregateRoot
 
     public Result Complete(DateOnly actualEndDate)
     {
+        if (Status != CinemaMovieRunStatus.Active)
+            return Result.Failure(
+                CinemaMovieRunErrors.CannotComplete);
+
         if (Status == CinemaMovieRunStatus.Completed)
             return Result.Failure(CinemaMovieRunErrors.AlreadyCompleted);
 

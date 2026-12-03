@@ -1,4 +1,5 @@
 ﻿using Ticketak.Domain.Common.Abstractions;
+using Ticketak.Domain.Common.Results;
 
 namespace Ticketak.Domain.CinemaManagement.Cinema;
 
@@ -33,18 +34,50 @@ public sealed class CinemaOperatingHours : Entity
         IsClosed = isClosed;
     }
 
-    internal static CinemaOperatingHours Create(
+    internal static Result<CinemaOperatingHours> Create(
         Guid cinemaId,
         System.DayOfWeek dayOfWeek,
         TimeOnly opensAt,
         TimeOnly closesAt,
         bool isClosed)
     {
-        return new CinemaOperatingHours(
-            cinemaId,
-            dayOfWeek,
-            opensAt,
-            closesAt,
-            isClosed);
+        if (!Enum.IsDefined(dayOfWeek))
+            return Result<CinemaOperatingHours>.Failure(
+                CinemaErrors.InvalidOperatingHours);
+
+        if (!isClosed && closesAt <= opensAt)
+            return Result<CinemaOperatingHours>.Failure(
+                CinemaErrors.InvalidOperatingHours);
+
+        if (isClosed)
+        {
+            opensAt = TimeOnly.MinValue;
+            closesAt = TimeOnly.MinValue;
+        }
+
+        return Result<CinemaOperatingHours>.Success(
+            new CinemaOperatingHours(
+                cinemaId,
+                dayOfWeek,
+                opensAt,
+                closesAt,
+                isClosed));
+    }
+    internal Result Update(
+    TimeOnly opensAt,
+    TimeOnly closesAt,
+    bool isClosed)
+    {
+        if (!Enum.IsDefined(DayOfWeek))
+            return Result.Failure(CinemaErrors.InvalidOperatingHours);
+
+        if (!isClosed && closesAt <= opensAt)
+            return Result.Failure(CinemaErrors.InvalidOperatingHours);
+
+        OpensAt = isClosed ? TimeOnly.MinValue : opensAt;
+        ClosesAt = isClosed ? TimeOnly.MinValue : closesAt;
+        IsClosed = isClosed;
+
+        return Result.Success();
     }
 }

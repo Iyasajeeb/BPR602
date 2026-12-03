@@ -196,14 +196,12 @@ public sealed class Cinema : AggregateRoot
             return Result.Failure(
                 CinemaErrors.OperatingHoursAlreadyExist);
         }
-
-        _operatingHours.Add(
-            CinemaOperatingHours.Create(
-                Id,
-                dayOfWeek,
-                opensAt,
-                closesAt,
-                isClosed));
+        var operatingHour = CinemaOperatingHours.Create(Id, dayOfWeek, opensAt, closesAt, isClosed);
+        if(operatingHour.IsFailure)
+        {
+            return Result.Failure(operatingHour.Errors);
+        }
+        _operatingHours.Add(operatingHour.Value);
 
         return Result.Success();
     }
@@ -222,23 +220,10 @@ public sealed class Cinema : AggregateRoot
                 CinemaErrors.OperatingHoursNotFound);
         }
 
-        if (!isClosed && opensAt == closesAt)
-        {
-            return Result.Failure(
-                CinemaErrors.InvalidOperatingHours);
-        }
-
-        _operatingHours.Remove(existing);
-
-        _operatingHours.Add(
-            CinemaOperatingHours.Create(
-                Id,
-                dayOfWeek,
-                opensAt,
-                closesAt,
-                isClosed));
-
-        return Result.Success();
+        return existing.Update(
+            opensAt,
+            closesAt,
+            isClosed);
     }
     public Result AddClosureException(
     DateOnly date,
@@ -264,7 +249,7 @@ public sealed class Cinema : AggregateRoot
     TimeOnly closesAt,
     string? reason)
     {
-        if (opensAt == closesAt)
+        if (opensAt == closesAt || closesAt <= opensAt)
         {
             return Result.Failure(
                 CinemaErrors.InvalidOperatingHours);

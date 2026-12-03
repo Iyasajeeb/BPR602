@@ -15,6 +15,9 @@ public sealed class ScreeningChangeHistory : Entity
     public Guid? OldHallId { get; private set; }
     public Guid NewHallId { get; private set; }
 
+    public Guid? OldHallLayoutId { get; private set; }
+    public Guid NewHallLayoutId { get; private set; }
+
     public string Reason { get; private set; } = null!;
     public Guid? ChangedByUserId { get; private set; }
     public DateTimeOffset ChangedAtUtc { get; private set; }
@@ -29,6 +32,8 @@ public sealed class ScreeningChangeHistory : Entity
         DateTimeOffset newEndsAtUtc,
         Guid? oldHallId,
         Guid newHallId,
+        Guid? oldHallLayoutId,
+        Guid newHallLayoutId,
         string reason,
         Guid? changedByUserId,
         DateTimeOffset changedAtUtc)
@@ -43,6 +48,9 @@ public sealed class ScreeningChangeHistory : Entity
 
         OldHallId = oldHallId;
         NewHallId = newHallId;
+
+        OldHallLayoutId = oldHallLayoutId;
+        NewHallLayoutId = newHallLayoutId;
 
         Reason = reason.Trim();
         ChangedByUserId = changedByUserId;

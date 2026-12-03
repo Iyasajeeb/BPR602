@@ -33,4 +33,8 @@ public static class CinemaStaffErrors
         Error.Conflict(
             "CinemaStaff.AssignmentAlreadyRevoked",
             "This staff assignment has already been revoked.");
+    public static readonly Error InvalidTimestamp =
+    Error.Validation(
+        "CinemaStaff.InvalidTimestamp",
+        "The supplied timestamp is invalid.");
 }

@@ -7,9 +7,9 @@ namespace Ticketak.Domain.Identity;
 
 public enum UserAccountStatus
 {
-    Active,
-    Suspended,
-    Deactivated
+    Active = 1,
+    Suspended = 2,
+    Deactivated = 3
 }
 
 public sealed class User : AggregateRoot

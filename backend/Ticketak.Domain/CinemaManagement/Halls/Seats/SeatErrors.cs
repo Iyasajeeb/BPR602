@@ -1,7 +1,6 @@
-﻿
-using Ticketak.Domain.Common.Results;
+﻿using Ticketak.Domain.Common.Results;
 
-namespace Ticketak.Domain.CinemaManagement.Halls;
+namespace Ticketak.Domain.CinemaManagement.Halls.Seats;
 
 public static class SeatErrors
 {

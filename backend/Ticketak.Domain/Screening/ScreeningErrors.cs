@@ -86,10 +86,7 @@ public static class ScreeningErrors
     public static readonly Error SeatCategoryRequired =
         Error.Validation("Screening.SeatCategoryRequired", "Seat category ID is required.");
 
-    public static readonly Error PriceAlreadyExists =
-        Error.Conflict("Screening.PriceAlreadyExists", "A price already exists for this seat category.");
-
-    public static readonly Error PriceNotFound =
+   public static readonly Error PriceNotFound =
         Error.NotFound("Screening.PriceNotFound", "The screening price was not found.");
 
     public static readonly Error InvalidPrice =
@@ -113,11 +110,15 @@ public static class ScreeningErrors
             "Only scheduled screenings can be modified.");
 
     public static readonly Error InvalidChangeTimestamp =
-        Error.Validation(
-            "Screening.InvalidChangeTimestamp",
-            "The change timestamp cannot be earlier than the screening creation or a previous change.");
+    Error.Validation(
+        "Screening.InvalidChangeTimestamp",
+        "The change timestamp cannot be earlier than the screening creation or the latest recorded change.");
     public static readonly Error NoChangesDetected =
     Error.Validation(
         "Screening.NoChangesDetected",
         "The new screening configuration is identical to the current configuration.");
+    public static readonly Error CannotCancelInProgress =
+    Error.Conflict(
+        "Screening.CannotCancelInProgress",
+        "An in-progress screening cannot be cancelled.");
 }
