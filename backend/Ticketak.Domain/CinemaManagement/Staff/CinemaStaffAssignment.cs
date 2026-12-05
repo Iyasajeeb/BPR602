@@ -7,7 +7,7 @@ public enum CinemaStaffRole
 {
     Manager = 1,
     Supervisor = 2,
-    Staff = 3 
+    Staff = 3
 }
 
 public sealed class CinemaStaffAssignment : AggregateRoot

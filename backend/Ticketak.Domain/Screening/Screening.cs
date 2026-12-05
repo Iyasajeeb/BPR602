@@ -185,7 +185,7 @@ public sealed class Screening : AggregateRoot
 
         if (Status == ScreeningStatus.InProgress)
             return Result.Failure(ScreeningErrors.CannotCancelInProgress);
-        
+
         if (string.IsNullOrWhiteSpace(reason))
             return Result.Failure(ScreeningErrors.InvalidChangeReason);
 

@@ -1,11 +1,11 @@
 ﻿
-using Ticketak.Domain.Common.Abstractions;
-using Ticketak.Domain.Common.Results;
 using Ticketak.Domain.Booking.Events;
 using Ticketak.Domain.Booking.Tickets;
+using Ticketak.Domain.Common.Abstractions;
+using Ticketak.Domain.Common.Results;
 using Ticketak.Domain.Common.ValueObjects;
 
-namespace Ticketak.Domain.Booking.Booking;
+namespace Ticketak.Domain.Bookings.Booking;
 
 public sealed class Booking : AggregateRoot
 {

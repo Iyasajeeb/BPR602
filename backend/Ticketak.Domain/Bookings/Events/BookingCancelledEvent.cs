@@ -1,6 +1,6 @@
 ﻿
+using Ticketak.Domain.Bookings.Booking;
 using Ticketak.Domain.Common.Events;
-using Ticketak.Domain.Booking.Booking;
 
 namespace Ticketak.Domain.Booking.Events;
 

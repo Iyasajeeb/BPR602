@@ -1,7 +1,7 @@
 ﻿
+using Ticketak.Domain.Booking.Events;
 using Ticketak.Domain.Common.Abstractions;
 using Ticketak.Domain.Common.Results;
-using Ticketak.Domain.Booking.Events;
 
 namespace Ticketak.Domain.Booking.SeatHold;
 
@@ -262,7 +262,7 @@ public sealed class SeatHold : AggregateRoot
         ReleasedAtUtc = timestamp;
 
         RaiseDomainEvent(
-        new SeatHoldReleasedEvent(  
+        new SeatHoldReleasedEvent(
         Id,
         UserId,
         ScreeningId));
