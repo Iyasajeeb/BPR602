@@ -1,7 +1,7 @@
 ﻿
 using Ticketak.Domain.Common.Results;
 
-namespace Ticketak.Domain.Booking.Booking;
+namespace Ticketak.Domain.Bookings.Booking;
 
 public static class BookingErrors
 {
@@ -63,7 +63,7 @@ public static class BookingErrors
         Error.Validation(
             "Booking.InvalidCancellationReason",
             "A valid cancellation reason is required.");
-   
+
     public static readonly Error TicketIdRequired =
     Error.Validation(
         "Booking.TicketIdRequired",

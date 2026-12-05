@@ -1,5 +1,5 @@
 ﻿
-namespace Ticketak.Domain.Booking.Booking;
+namespace Ticketak.Domain.Bookings.Booking;
 
 public enum BookingStatus
 {

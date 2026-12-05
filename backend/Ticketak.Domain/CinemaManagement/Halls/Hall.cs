@@ -12,7 +12,7 @@ public sealed class Hall : AggregateRoot
     private readonly List<HallLayout> _layouts = [];
     private readonly List<HallFeatureAssignment> _features = [];
 
-    
+
     public Guid CinemaId { get; private set; }
 
     public string Name { get; private set; } = null!;
@@ -210,7 +210,7 @@ public sealed class Hall : AggregateRoot
     decimal positionX,
     decimal positionY)
     {
-        if(!IsActive)
+        if (!IsActive)
         {
             return Result.Failure(HallErrors.HallInactive);
         }
@@ -279,7 +279,7 @@ public sealed class Hall : AggregateRoot
         return seat.Deactivate();
     }
     public Result ChangeSeatCategory(
-        Guid seatId,Guid newCategoryId)
+        Guid seatId, Guid newCategoryId)
     {
         var seat = FindSeat(seatId);
 
