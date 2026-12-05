@@ -5,4 +5,7 @@
     <Project Path="backend/Ticketak.Domain/Ticketak.Domain.csproj" />
     <Project Path="backend/Ticketak.Infrastructure/Ticketak.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="tests/Ticketak.Domain.Tests/Ticketak.Domain.Tests.csproj" />
+  </Folder>
 </Solution>
