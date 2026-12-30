@@ -20,11 +20,19 @@ public static class UserErrors
             "User.EmailNotAvailable",
             "This user does not have an email address.");
 
+    public static readonly Error EmailAlreadyInUse =
+        Error.Conflict(
+            "User.EmailAlreadyInUse",
+            "This email address is already in use.");
     public static readonly Error PhoneNumberNotAvailable =
         Error.Validation(
             "User.PhoneNumberNotAvailable",
             "This user does not have a phone number.");
 
+    public static readonly Error PhoneNumberAlreadyInUse =
+        Error.Conflict(
+            "User.PhoneNumberAlreadyInUse",
+            "This phone number is already in use.");
     public static readonly Error AlreadySuspended =
         Error.Conflict(
             "User.AlreadySuspended",
