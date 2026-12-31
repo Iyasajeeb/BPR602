@@ -2,6 +2,7 @@
   <Folder Name="/backend/">
     <Project Path="backend/Ticketak.API/Ticketak.API.csproj" />
     <Project Path="backend/Ticketak.Application/Ticketak.Application.csproj" />
+    <Project Path="backend/Ticketak.Contracts/Ticketak.Contracts.csproj" />
     <Project Path="backend/Ticketak.Domain/Ticketak.Domain.csproj" />
     <Project Path="backend/Ticketak.Infrastructure/Ticketak.Infrastructure.csproj" />
   </Folder>
