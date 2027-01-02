@@ -8,6 +8,4 @@ public sealed record LoginUserResponse(
     string? PhoneNumber,
     string TokenType,
     string AccessToken,
-    DateTimeOffset AccessTokenExpiresAtUtc,
-    string RefreshToken,
-    DateTimeOffset RefreshTokenExpiresAtUtc);
+    DateTimeOffset AccessTokenExpiresAtUtc);

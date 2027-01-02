@@ -1,8 +1,16 @@
 ﻿using MediatR;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using Ticketak.API.Authentication;
+using Ticketak.API.Security;
 using Ticketak.Application.Identity.Commands.LoginUser;
 using Ticketak.Application.Identity.Commands.RegisterUser;
+using Ticketak.Application.Identity.LogoutUser;
+using Ticketak.Application.Identity.RefreshToken;
 using Ticketak.Contracts.Identity.Login;
 using Ticketak.Contracts.Identity.Register;
 using Ticketak.Domain.Common.Results;
@@ -12,10 +20,12 @@ namespace Ticketak.API.Controllers;
 [ApiController]
 [Route("api/v1/identity")]
 public sealed class IdentityController(
-    ISender sender) : ControllerBase
+    ISender sender,
+    IAntiforgery antiforgery) : ControllerBase
 {
     [HttpPost("register")]
     [AllowAnonymous]
+    [EnableRateLimiting(IdentityRateLimitPolicies.Register)]
     [ProducesResponseType(
         typeof(RegisterUserResponse),
         StatusCodes.Status201Created)]
@@ -51,6 +61,7 @@ public sealed class IdentityController(
 
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting(IdentityRateLimitPolicies.Login)]
     [ProducesResponseType(
         typeof(LoginUserResponse),
         StatusCodes.Status200OK)]
@@ -83,6 +94,11 @@ public sealed class IdentityController(
 
         var login = result.Value;
 
+        RefreshTokenCookie.Set(
+          Response,
+          result.Value.RefreshToken,
+          result.Value.RefreshTokenExpiresAtUtc);
+
         var response = new LoginUserResponse(
             login.UserId,
             login.SessionId,
@@ -91,13 +107,123 @@ public sealed class IdentityController(
             login.PhoneNumber,
             "Bearer",
             login.AccessToken,
-            login.AccessTokenExpiresAtUtc,
-            login.RefreshToken,
-            login.RefreshTokenExpiresAtUtc);
+            login.AccessTokenExpiresAtUtc);
 
         return Ok(response);
     }
 
+    [HttpPost("refresh")]
+    [AllowAnonymous]
+    [EnableRateLimiting(IdentityRateLimitPolicies.Refresh)]
+    public async Task<IActionResult> Refresh(
+    CancellationToken cancellationToken)
+    {
+        await antiforgery.ValidateRequestAsync(HttpContext);
+
+        if (!RequestOriginValidator.IsAllowed(Request
+            , HttpContext.RequestServices
+        .GetRequiredService<IConfiguration>()))
+        {
+            return Forbid();
+        }
+        if (!Request.Cookies.TryGetValue(
+            RefreshTokenCookie.Name,
+            out var refreshToken) ||
+            string.IsNullOrWhiteSpace(refreshToken))
+        {
+            RefreshTokenCookie.Delete(Response);
+
+            return Unauthorized();
+        }
+
+        var result = await sender.Send(
+            new RefreshTokenCommand(refreshToken),
+            cancellationToken);
+
+        if (result.IsFailure)
+        {
+            RefreshTokenCookie.Delete(Response);
+
+            return Unauthorized();
+        }
+
+        RefreshTokenCookie.Set(
+            Response,
+            result.Value.RefreshToken,
+            result.Value.RefreshTokenExpiresAtUtc);
+
+        return Ok(new
+        {
+            result.Value.UserId,
+            result.Value.SessionId,
+            TokenType = "Bearer",
+            result.Value.AccessToken,
+            result.Value.AccessTokenExpiresAtUtc
+        });
+    }
+
+    [HttpPost("logout")]
+    [Authorize]
+    public async Task<IActionResult> Logout(
+    CancellationToken cancellationToken)
+    {
+        await antiforgery.ValidateRequestAsync(HttpContext);
+
+        if (!RequestOriginValidator.IsAllowed(
+        Request,
+        HttpContext.RequestServices
+        .GetRequiredService<IConfiguration>()))
+        {
+            return Forbid();
+        }
+        var userIdValue = User.FindFirstValue(
+            JwtRegisteredClaimNames.Sub);
+
+        var sessionIdValue = User.FindFirstValue("sid");
+
+        if (!Guid.TryParse(userIdValue, out var userId) ||
+            !Guid.TryParse(sessionIdValue, out var sessionId))
+        {
+            RefreshTokenCookie.Delete(Response);
+            return Unauthorized();
+        }
+
+        var result = await sender.Send(
+            new LogoutUserCommand(userId, sessionId),
+            cancellationToken);
+
+        RefreshTokenCookie.Delete(Response);
+
+        if (result.IsFailure)
+            return StatusCode(StatusCodes.Status409Conflict);
+        return NoContent();
+    }
+
+    [HttpGet("me")]
+    [Authorize]
+    public IActionResult Me()
+    {
+        return Ok(new
+        {
+            UserId = User.FindFirstValue(JwtRegisteredClaimNames.Sub),
+            SessionId = User.FindFirstValue("sid"),
+            DisplayName = User.FindFirstValue("name"),
+            Email = User.FindFirstValue(JwtRegisteredClaimNames.Email)
+        });
+    }
+
+    [HttpGet("csrf")]
+    [AllowAnonymous]
+    public IActionResult GetCsrfToken(
+    [FromServices] IAntiforgery antiforgery)
+    {
+        var tokens = antiforgery.GetAndStoreTokens(HttpContext);
+
+        return Ok(new
+        {
+            RequestToken = tokens.RequestToken
+        });
+    }
     private ActionResult<TResponse> MapErrors<TResponse>(
         IReadOnlyList<Error> errors)
     {

@@ -116,6 +116,7 @@ public sealed class LoginUserCommandHandler(
             await transaction.CommitAsync(cancellationToken);
         }
 
+
         return Result<LoginUserResult>.Success(
             new LoginUserResult(
                 user.Id,

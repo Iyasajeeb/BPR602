@@ -1,5 +1,4 @@
-﻿
-using Ticketak.Domain.Identity.Sessions;
+﻿using Ticketak.Domain.Identity.Sessions;
 
 namespace Ticketak.Application.Abstractions.Persistence;
 
@@ -10,6 +9,10 @@ public interface IUserSessionRepository
         CancellationToken cancellationToken = default);
 
     Task<UserSession?> GetByRefreshTokenHashAsync(
+        string tokenHash,
+        CancellationToken cancellationToken = default);
+
+    Task<UserSession?> GetByRefreshTokenHashForUpdateAsync(
         string tokenHash,
         CancellationToken cancellationToken = default);
 

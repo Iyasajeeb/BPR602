@@ -49,4 +49,8 @@ public static class SessionErrors
         Error.Conflict(
             "Session.DuplicateRefreshToken",
             "This refresh token already exists in the session.");
+    public static readonly Error ActiveRefreshTokenAlreadyExists =
+    Error.Conflict(
+        "Session.ActiveRefreshTokenAlreadyExists",
+        "This session already has an active refresh token.");
 }

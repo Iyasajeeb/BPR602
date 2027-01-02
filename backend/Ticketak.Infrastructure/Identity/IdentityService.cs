@@ -73,25 +73,22 @@ public sealed class IdentityService(
     }
 
     public async Task<bool> CheckPasswordAsync(
-        Guid userId,
-        string password,
-        CancellationToken cancellationToken = default)
+    Guid userId,
+    string password,
+    CancellationToken cancellationToken = default)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-
         var applicationUser = await userManager.FindByIdAsync(
             userId.ToString());
 
         if (applicationUser is null)
             return false;
 
-        var signInResult =
-            await signInManager.CheckPasswordSignInAsync(
-                applicationUser,
-                password,
-                lockoutOnFailure: true);
+        var result = await signInManager.CheckPasswordSignInAsync(
+            applicationUser,
+            password,
+            lockoutOnFailure: true);
 
-        return signInResult.Succeeded;
+        return result.Succeeded;
     }
 
     private static Error MapIdentityError(

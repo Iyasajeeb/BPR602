@@ -14,6 +14,8 @@ builder.Services.AddApiAuthentication();
 
 builder.Services.AddControllers();
 
+builder.Services.AddApiCors(builder.Configuration);
+
 builder.Services.AddProblemDetails();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -21,13 +23,16 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 var app = builder.Build();
 
 app.UseExceptionHandler();
-
 app.UseHttpsRedirection();
 
-app.UseAuthentication();
+app.UseCors("Frontend");
 
+app.UseRateLimiter();
+
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
 
 app.Run();

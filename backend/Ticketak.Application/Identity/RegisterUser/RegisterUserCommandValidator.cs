@@ -1,25 +1,29 @@
 ﻿using FluentValidation;
+using Ticketak.Application.Identity.Commands.RegisterUser;
 
-namespace Ticketak.Application.Identity.Commands.RegisterUser;
+namespace Ticketak.Application.Identity.RegisterUser;
 
 public sealed class RegisterUserCommandValidator
     : AbstractValidator<RegisterUserCommand>
 {
     public RegisterUserCommandValidator()
     {
-        RuleFor(command => command.DisplayName)
+        RuleFor(x => x.DisplayName)
             .NotEmpty()
-            .WithMessage("Display name is required.");
+            .MaximumLength(100);
 
-        RuleFor(command => command.Email)
+        RuleFor(x => x.Email)
             .EmailAddress()
-            .When(command =>
-                !string.IsNullOrWhiteSpace(command.Email));
+            .When(x => !string.IsNullOrWhiteSpace(x.Email));
 
-        RuleFor(command => command)
-            .Must(command =>
-                !string.IsNullOrWhiteSpace(command.Email) ||
-                !string.IsNullOrWhiteSpace(command.PhoneNumber))
+        RuleFor(x => x.PhoneNumber)
+            .MaximumLength(20)
+            .When(x => !string.IsNullOrWhiteSpace(x.PhoneNumber));
+
+        RuleFor(x => x)
+            .Must(x =>
+                !string.IsNullOrWhiteSpace(x.Email) ||
+                !string.IsNullOrWhiteSpace(x.PhoneNumber))
             .WithMessage(
                 "At least an email address or phone number is required.");
 
@@ -27,12 +31,8 @@ public sealed class RegisterUserCommandValidator
             .NotEmpty()
             .MinimumLength(8)
             .Matches("[a-z]")
-            .WithMessage("Password must contain a lowercase letter.")
             .Matches("[A-Z]")
-            .WithMessage("Password must contain an uppercase letter.")
             .Matches("[0-9]")
-            .WithMessage("Password must contain a digit.")
-            .Matches("[^a-zA-Z0-9]")
-            .WithMessage("Password must contain a special character.");
+            .Matches("[^a-zA-Z0-9]");
     }
 }

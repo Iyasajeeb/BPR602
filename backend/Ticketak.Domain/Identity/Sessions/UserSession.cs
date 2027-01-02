@@ -108,6 +108,14 @@ public sealed class UserSession : AggregateRoot
         if (validation.IsFailure)
             return Result<RefreshToken>.Failure(validation.Errors);
 
+        if (_refreshTokens.Any(token =>
+            !token.IsRevoked &&
+            token.ExpiresAtUtc > issuedAtUtc))
+        {
+            return Result<RefreshToken>.Failure(
+                SessionErrors.ActiveRefreshTokenAlreadyExists);
+        }
+
         var token = RefreshToken.Create(
             tokenHash,
             issuedAtUtc,

@@ -44,4 +44,28 @@ public sealed class UserSessionRepository(
         await dbContext.Set<UserSession>()
             .AddAsync(session, cancellationToken);
     }
+
+    public async Task<UserSession?> GetByRefreshTokenHashForUpdateAsync(
+      string tokenHash,
+      CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tokenHash);
+
+        var normalizedHash = tokenHash.Trim();
+
+        var sessionId = await dbContext.Set<UserSession>()
+            .Where(session => session.RefreshTokens.Any(
+                token => token.TokenHash == normalizedHash))
+            .Select(session => session.Id)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (sessionId == Guid.Empty)
+            return null;
+
+        return await dbContext.Set<UserSession>()
+            .FromSqlInterpolated(
+                $"SELECT * FROM user_sessions WHERE \"Id\" = {sessionId} FOR UPDATE")
+            .Include(session => session.RefreshTokens)
+            .SingleOrDefaultAsync(cancellationToken);
+    }
 }
