@@ -47,4 +47,8 @@ public static class UserErrors
         Error.Conflict(
             "User.AlreadyDeactivated",
             "The user account is already deactivated.");
+    public static readonly Error NotFound =
+        Error.NotFound(
+            "User.NotFound",
+            "The user account was not found.");
 }

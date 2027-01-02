@@ -68,4 +68,13 @@ public sealed class UserSessionRepository(
             .Include(session => session.RefreshTokens)
             .SingleOrDefaultAsync(cancellationToken);
     }
+    public async Task<IReadOnlyList<UserSession>> GetByUserIdAsync(
+    Guid userId,
+    CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Set<UserSession>()
+            .Include(session => session.RefreshTokens)
+            .Where(session => session.UserId == userId)
+            .ToListAsync(cancellationToken);
+    }
 }

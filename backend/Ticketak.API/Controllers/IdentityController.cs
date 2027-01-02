@@ -7,11 +7,16 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Ticketak.API.Authentication;
 using Ticketak.API.Security;
+using Ticketak.Application.Identity.ChangePassword;
 using Ticketak.Application.Identity.Commands.LoginUser;
 using Ticketak.Application.Identity.Commands.RegisterUser;
+using Ticketak.Application.Identity.DeactivateAccount;
+using Ticketak.Application.Identity.GetCurrentUser;
 using Ticketak.Application.Identity.LogoutUser;
 using Ticketak.Application.Identity.RefreshToken;
+using Ticketak.Application.Identity.UpdateProfile;
 using Ticketak.Contracts.Identity.Login;
+using Ticketak.Contracts.Identity.Profile;
 using Ticketak.Contracts.Identity.Register;
 using Ticketak.Domain.Common.Results;
 
@@ -201,21 +206,149 @@ public sealed class IdentityController(
 
     [HttpGet("me")]
     [Authorize]
-    public IActionResult Me()
+    [ProducesResponseType(
+    typeof(GetCurrentUserResponse),
+    StatusCodes.Status200OK)]
+    [ProducesResponseType(
+    typeof(ProblemDetails),
+    StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(
+    typeof(ProblemDetails),
+    StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<GetCurrentUserResponse>> GetCurrentUser(
+    CancellationToken cancellationToken)
     {
-        return Ok(new
-        {
-            UserId = User.FindFirstValue(JwtRegisteredClaimNames.Sub),
-            SessionId = User.FindFirstValue("sid"),
-            DisplayName = User.FindFirstValue("name"),
-            Email = User.FindFirstValue(JwtRegisteredClaimNames.Email)
-        });
+        var userIdValue = User.FindFirstValue(
+            JwtRegisteredClaimNames.Sub);
+
+        if (!Guid.TryParse(userIdValue, out var userId))
+            return Unauthorized();
+
+        var result = await sender.Send(
+            new GetCurrentUserQuery(userId),
+            cancellationToken);
+
+        if (result.IsFailure)
+            return MapErrors<GetCurrentUserResponse>(result.Errors);
+
+        var user = result.Value;
+
+        var response = new GetCurrentUserResponse(
+            user.UserId,
+            user.DisplayName,
+            user.Email,
+            user.PhoneNumber,
+            user.AccountStatus,
+            user.EmailVerifiedAt,
+            user.PhoneVerifiedAt);
+
+        return Ok(response);
     }
 
+    [HttpPut("me")]
+    [Authorize]
+    [ProducesResponseType(
+    typeof(UpdateProfileResponse),
+    StatusCodes.Status200OK)]
+    [ProducesResponseType(
+    typeof(ValidationProblemDetails),
+    StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(
+    typeof(ProblemDetails),
+    StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(
+    typeof(ProblemDetails),
+    StatusCodes.Status404NotFound)]
+    [ProducesResponseType(
+    typeof(ProblemDetails),
+    StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<UpdateProfileResponse>> UpdateProfile(
+    UpdateProfileRequest request,
+    CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(out var userId))
+            return Unauthorized();
+
+        var result = await sender.Send(
+            new UpdateProfileCommand(
+                userId,
+                request.DisplayName,
+                request.Email,
+                request.PhoneNumber),
+            cancellationToken);
+
+        if (result.IsFailure)
+            return MapErrors<UpdateProfileResponse>(result.Errors);
+
+        var profile = result.Value;
+
+        return Ok(new UpdateProfileResponse(
+            profile.UserId,
+            profile.DisplayName,
+            profile.Email,
+            profile.PhoneNumber,
+            profile.EmailVerifiedAt,
+            profile.PhoneVerifiedAt));
+    }
+    [HttpPut("me/password")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(
+    typeof(ValidationProblemDetails),
+    StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(
+    typeof(ProblemDetails),
+    StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<object>> ChangePassword(
+    ChangePasswordRequest request,
+    CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(out var userId))
+            return Unauthorized();
+
+        var result = await sender.Send(
+            new ChangePasswordCommand(
+                userId,
+                request.CurrentPassword,
+                request.NewPassword),
+            cancellationToken);
+
+        if (result.IsFailure)
+            return MapErrors<object>(result.Errors);
+        // All sessions were revoked, so clear this browser's refresh cookie.
+        RefreshTokenCookie.Delete(Response);
+
+        return NoContent();
+    }
+    [HttpDelete("me")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(
+    typeof(ProblemDetails),
+    StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(
+    typeof(ProblemDetails),
+    StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<object>> DeactivateAccount(
+    CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(out var userId))
+            return Unauthorized();
+
+        var result = await sender.Send(
+            new DeactivateAccountCommand(userId),
+            cancellationToken);
+
+        if (result.IsFailure)
+            return MapErrors<object>(result.Errors);
+
+        RefreshTokenCookie.Delete(Response);
+
+        return NoContent();
+    }
     [HttpGet("csrf")]
     [AllowAnonymous]
-    public IActionResult GetCsrfToken(
-    [FromServices] IAntiforgery antiforgery)
+    public IActionResult GetCsrfToken()
     {
         var tokens = antiforgery.GetAndStoreTokens(HttpContext);
 
@@ -223,6 +356,13 @@ public sealed class IdentityController(
         {
             RequestToken = tokens.RequestToken
         });
+    }
+    private bool TryGetCurrentUserId(out Guid userId)
+    {
+        var userIdValue = User.FindFirstValue(
+            JwtRegisteredClaimNames.Sub);
+
+        return Guid.TryParse(userIdValue, out userId);
     }
     private ActionResult<TResponse> MapErrors<TResponse>(
         IReadOnlyList<Error> errors)
